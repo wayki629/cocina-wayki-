@@ -236,8 +236,8 @@
         </div>
 
         <div style="display: flex; gap: 10px; margin-bottom: 15px; background: #fdf0d5; padding: 8px; border-radius: 6px; border: 1px solid #f39c12; align-items: center;">
-            <div style="flex: 1; font-size: 13px;">📅 Día: <b id="lblDiaActual">-</b></div>
-            <div style="flex: 1; font-size: 13px;">⏰ Turno: 
+            <div style="flex: 1; font-size: 13px;">📅 Día: <b id="lblDiaActual">-</b> <span id="lblFechaActualCorta" style="font-size: 11px; color: #666;"></span></div>
+            <div style="flex: 1; font-size: 13px;">⏰ Turno (Auto 07:00 / 19:00): 
                 <select id="selectTurnoActual" onchange="cambiarTurnoActual()" style="width: auto; padding: 2px; font-weight: bold; font-size: 12px;">
                     <option value="Mañana">Mañana</option><option value="Noche">Noche</option>
                 </select>
@@ -346,7 +346,7 @@
 
     <!-- PANEL DERECHO -->
     <div class="panel right-panel">
-        <h3>Ventas del Turno Actual (<span id="lblTurnoTituloPanel">Mañana</span>)</h3>
+        <h3>Ventas del Turno Actual (<span id="lblTurnoTituloPanel">Mañana</span> - <span id="lblFechaPanelDerecho">Hoy</span>)</h3>
         <div class="sales-list" id="listaVentas">
             <p style="color: #7f8c8d; font-size: 13px;">No hay ventas en este turno.</p>
         </div>
@@ -415,6 +415,9 @@
     let ventasHoy = [], todasLasVentasHistoricas = [], baseClientes = [], gastosRegistrados = [], cuponesConfigurados = [], platosAgotados = [];
     let editandoId = null, menuVerticalExcel = null;
     let estadosCocinaAnteriores = {};
+    let ultimoDiaDetectado = '';
+    let ultimoTurnoAutoDetectado = '';
+    let turnoManualOverride = false;
 
     try {
         let conf = JSON.parse(localStorage.getItem('wayki_config_negocio')); if(conf) configNegocio = conf;
@@ -424,11 +427,41 @@
         platosAgotados = JSON.parse(localStorage.getItem('wayki_agotados')) || [];
     } catch(e){}
 
+    // Fecha operativa local YYYY-MM-DD (respeta jornada nocturna hasta las 06:59 AM)
+    function obtenerFechaOperativaLocal(fechaObj = new Date()) {
+        let d = new Date(fechaObj.getTime());
+        if (d.getHours() < 7) {
+            d.setDate(d.getDate() - 1);
+        }
+        let anio = d.getFullYear();
+        let mes = String(d.getMonth() + 1).padStart(2, '0');
+        let dia = String(d.getDate()).padStart(2, '0');
+        return `${anio}-${mes}-${dia}`;
+    }
+
+    function obtenerFechaCalendarioLocal(fechaObj = new Date()) {
+        let anio = fechaObj.getFullYear();
+        let mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
+        let dia = String(fechaObj.getDate()).padStart(2, '0');
+        return `${anio}-${mes}-${dia}`;
+    }
+
+    function calcularTurnoSegunHora(fechaObj = new Date()) {
+        let hora = fechaObj.getHours();
+        // De 07:00 a 18:59 -> Mañana | De 19:00 a 06:59 -> Noche
+        return (hora >= 7 && hora < 19) ? 'Mañana' : 'Noche';
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         aplicarConfigNegocioEnInterfaz();
-        detectarDiaYTurno();
+        detectarDiaYTurno(true);
         agregarFila();
         intentarReproducirAudioAutomaticoPOS();
+
+        // Revisar cambio automático de turno (07:00 / 19:00) y de día cada 30 segundos
+        setInterval(() => {
+            verificarCambioAutomaticoTurnoYDia();
+        }, 30000);
 
         db.ref('wayki_ventas').on('value', (snapshot) => {
             let data = snapshot.val();
@@ -445,6 +478,7 @@
             ventasHoy = nuevasVentas;
             todasLasVentasHistoricas = ventasHoy;
             actualizarBaseClientesAutomatica();
+            sincronizarCocinaConTurnoActivo();
             renderVentas();
             poblarSelectCuponesVenta();
         });
@@ -566,7 +600,7 @@
 
         let nuevoGasto = {
             id: Date.now(),
-            fechaYyyyMmDd: new Date().toISOString().slice(0, 10),
+            fechaYyyyMmDd: obtenerFechaCalendarioLocal(),
             fechaTexto: new Date().toLocaleDateString(),
             concepto,
             monto
@@ -605,21 +639,93 @@
         document.getElementById('lblTotalGastos').innerText = '$' + totalGastos;
     }
 
+    // Guarda todos los clientes (con celular o Consumidor Final) + historial detallado de cada compra
     function actualizarBaseClientesAutomatica() {
-        ventasHoy.forEach(v => {
-            if(v.nombre && v.cel) {
-                let celLimpio = v.cel.replace(/\D/g, '');
-                let existente = baseClientes.find(c => c.cel && c.cel.replace(/\D/g, '') === celLimpio);
-                if(existente) {
-                    existente.nombre = v.nombre;
-                    existente.direccion = v.dir || existente.direccion;
-                    existente.ultimoPedido = v.fechaTexto || new Date().toLocaleDateString();
-                    existente.fechaUltimoIso = v.fechaYyyyMmDd || new Date().toISOString().slice(0, 10);
-                } else {
-                    baseClientes.push({ nombre: v.nombre, cel: v.cel, direccion: v.dir || '', ultimoPedido: v.fechaTexto || new Date().toLocaleDateString(), fechaUltimoIso: v.fechaYyyyMmDd || new Date().toISOString().slice(0, 10) });
-                }
-            }
+        const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        let mapaClientes = {};
+
+        // Cargar clientes ya existentes preservando sus datos base
+        baseClientes.forEach(c => {
+            let clave = (c.cel && c.cel.replace(/\D/g, '').length >= 5)
+                ? 'cel_' + c.cel.replace(/\D/g, '')
+                : 'nom_' + (c.nombre || 'Consumidor Final').trim().toLowerCase();
+            mapaClientes[clave] = {
+                ...c,
+                historialCompras: []
+            };
         });
+
+        // Reconstruir historial completo desde todas las ventas históricas sin perder ningún movimiento
+        ventasHoy.forEach(v => {
+            let nombreCliente = (v.nombre && v.nombre.trim() !== '') ? v.nombre.trim() : 'Consumidor Final';
+            let celOriginal = (v.cel || '').trim();
+            let celLimpio = celOriginal.replace(/\D/g, '');
+            let clave = (celLimpio.length >= 5)
+                ? 'cel_' + celLimpio
+                : 'nom_' + nombreCliente.toLowerCase();
+
+            let fechaIso = v.fechaYyyyMmDd || obtenerFechaCalendarioLocal();
+            let fechaObj = new Date(fechaIso + 'T12:00:00');
+            let diaNombre = v.diaSemana || (!isNaN(fechaObj.getTime()) ? diasSemana[fechaObj.getDay()] : '');
+            let detalleItems = Array.isArray(v.items)
+                ? v.items.map(it => `${it.cantidad}x ${it.nombre}${it.guarnicion && it.guarnicion !== 'Sin guarnición' ? ' (' + it.guarnicion + ')' : ''}`).join(' | ')
+                : '';
+
+            let registroCompra = {
+                idVenta: v.id,
+                fecha: v.fechaTexto || fechaIso,
+                fechaIso: fechaIso,
+                dia: diaNombre,
+                hora: v.horaCreacion || v.horario || '',
+                turno: v.turno || 'Mañana',
+                tipoPedido: v.tipo || 'Delivery',
+                medioPago: v.medioPago || 'Efectivo',
+                total: parseFloat(v.total) || 0,
+                detalle: detalleItems,
+                items: v.items || []
+            };
+
+            if (!mapaClientes[clave]) {
+                mapaClientes[clave] = {
+                    nombre: nombreCliente,
+                    cel: celOriginal,
+                    direccion: v.dir || '',
+                    ultimoPedido: v.fechaTexto || fechaIso,
+                    fechaUltimoIso: fechaIso,
+                    horaUltimoPedido: v.horaCreacion || '',
+                    diaUltimoPedido: diaNombre,
+                    cantidadPedidos: 0,
+                    totalGastado: 0,
+                    historialCompras: []
+                };
+            }
+
+            let cli = mapaClientes[clave];
+            if (nombreCliente !== 'Consumidor Final') cli.nombre = nombreCliente;
+            if (celOriginal) cli.cel = celOriginal;
+            if (v.dir && v.dir !== 'En Local') cli.direccion = v.dir;
+
+            if (!cli.fechaUltimoIso || fechaIso >= cli.fechaUltimoIso) {
+                cli.fechaUltimoIso = fechaIso;
+                cli.ultimoPedido = v.fechaTexto || fechaIso;
+                cli.horaUltimoPedido = v.horaCreacion || cli.horaUltimoPedido || '';
+                cli.diaUltimoPedido = diaNombre || cli.diaUltimoPedido || '';
+            }
+
+            cli.historialCompras.push(registroCompra);
+        });
+
+        baseClientes = Object.values(mapaClientes).map(cli => {
+            cli.historialCompras.sort((a, b) => {
+                let cmpFecha = (b.fechaIso || '').localeCompare(a.fechaIso || '');
+                if (cmpFecha !== 0) return cmpFecha;
+                return (b.hora || '').localeCompare(a.hora || '');
+            });
+            cli.cantidadPedidos = cli.historialCompras.length;
+            cli.totalGastado = cli.historialCompras.reduce((acc, item) => acc + (parseFloat(item.total) || 0), 0);
+            return cli;
+        });
+
         db.ref('wayki_config_web/baseClientes').set(baseClientes);
         localStorage.setItem('wayki_base_clientes', JSON.stringify(baseClientes));
     }
@@ -713,20 +819,78 @@
         XLSX.writeFile(wb, "Plantilla_Semanal_Lunes_Domingo.xlsx");
     }
 
-    function detectarDiaYTurno() {
+    function detectarDiaYTurno(forzarAuto = false) {
         const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
         const hoy = new Date();
-        document.getElementById('lblDiaActual').innerText = dias[hoy.getDay()].charAt(0).toUpperCase() + dias[hoy.getDay()].slice(1);
-        let turnoAuto = (hoy.getHours() >= 16) ? 'Noche' : 'Mañana';
-        document.getElementById('selectTurnoActual').value = turnoAuto;
-        document.getElementById('lblTurnoTituloPanel').innerText = turnoAuto;
+        let fechaOp = obtenerFechaOperativaLocal(hoy);
+        let fechaObjOp = new Date(fechaOp + 'T12:00:00');
+        let diaTexto = dias[fechaObjOp.getDay()].charAt(0).toUpperCase() + dias[fechaObjOp.getDay()].slice(1);
+        let turnoAuto = calcularTurnoSegunHora(hoy);
+
+        document.getElementById('lblDiaActual').innerText = diaTexto;
+        document.getElementById('lblFechaActualCorta').innerText = `(${hoy.toLocaleDateString()})`;
+
+        if (forzarAuto || !turnoManualOverride) {
+            document.getElementById('selectTurnoActual').value = turnoAuto;
+            document.getElementById('lblTurnoTituloPanel').innerText = turnoAuto;
+        }
+        document.getElementById('lblFechaPanelDerecho').innerText = hoy.toLocaleDateString();
+
+        ultimoDiaDetectado = fechaOp;
+        ultimoTurnoAutoDetectado = turnoAuto;
+    }
+
+    function verificarCambioAutomaticoTurnoYDia() {
+        const ahora = new Date();
+        let fechaOpActual = obtenerFechaOperativaLocal(ahora);
+        let turnoAutoActual = calcularTurnoSegunHora(ahora);
+
+        // Si cambió el día operativo (ej: 07:00 AM) o cambió la franja horaria (ej: 19:00 PM)
+        if (fechaOpActual !== ultimoDiaDetectado || turnoAutoActual !== ultimoTurnoAutoDetectado) {
+            turnoManualOverride = false;
+            detectarDiaYTurno(true);
+            renderDatalistProductos();
+            sincronizarCocinaConTurnoActivo();
+            renderVentas();
+        }
     }
 
     function cambiarTurnoActual() {
+        turnoManualOverride = true;
         let turnoSel = document.getElementById('selectTurnoActual').value;
         document.getElementById('lblTurnoTituloPanel').innerText = turnoSel;
         renderDatalistProductos();
+        sincronizarCocinaConTurnoActivo();
         renderVentas();
+    }
+
+    function obtenerVentasTurnoActivo() {
+        let turnoSeleccionado = document.getElementById('selectTurnoActual').value;
+        let fechaOperativaHoy = obtenerFechaOperativaLocal(new Date());
+
+        return ventasHoy.filter(v => {
+            let turnoVenta = v.turno || 'Mañana';
+            let fechaOpVenta = v.fechaOperativa || v.fechaYyyyMmDd || '';
+            return fechaOpVenta === fechaOperativaHoy && turnoVenta === turnoSeleccionado;
+        });
+    }
+
+    // Mantiene la pantalla de cocina sincronizada solo con el día y turno activo (arranca limpia en cada turno)
+    function sincronizarCocinaConTurnoActivo() {
+        let activas = obtenerVentasTurnoActivo();
+        let pedidosCocinaActivos = activas.map(v => ({
+            id: v.id,
+            nombre: v.nombre,
+            dir: v.dir,
+            horarioEntrega: v.horario || '',
+            obs: v.obs || '',
+            items: v.items || [],
+            estadoCocina: v.estadoCocina || 'Pendiente',
+            despachado: v.despachado || false,
+            turno: v.turno || 'Mañana',
+            fechaOperativa: v.fechaOperativa || v.fechaYyyyMmDd || ''
+        }));
+        db.ref('wayki_cocina').set(pedidosCocinaActivos);
     }
 
     function obtenerListasActuales() {
@@ -1023,9 +1187,11 @@
     }
 
     function cerrarVenta() {
+        const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        let ahora = new Date();
         let nombre = document.getElementById('clienteNombre').value.trim() || 'Consumidor Final';
-        let cel = document.getElementById('clienteCel').value || '';
-        let dir = document.getElementById('clienteDireccion').value || 'En Local';
+        let cel = document.getElementById('clienteCel').value.trim() || '';
+        let dir = document.getElementById('clienteDireccion').value.trim() || 'En Local';
         let horario = document.getElementById('clienteHorario').value.trim();
         let obsGenerales = document.getElementById('observaciones').value.trim();
         let total = parseFloat(document.getElementById('lblTotal').innerText) || 0;
@@ -1072,13 +1238,17 @@
         if(items.length === 0) { alert('Agregue al menos un ítem.'); return; }
 
         let idVenta = editandoId ? editandoId : Math.floor(1000 + Math.random() * 9000);
+        let fechaCalendario = obtenerFechaCalendarioLocal(ahora);
+        let fechaOperativa = obtenerFechaOperativaLocal(ahora);
 
         let ventaObj = {
             id: idVenta,
             turno: turnoActual,
-            fechaYyyyMmDd: new Date().toISOString().slice(0, 10),
-            fechaTexto: new Date().toLocaleDateString(),
-            horaCreacion: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+            fechaYyyyMmDd: fechaCalendario,
+            fechaOperativa: fechaOperativa,
+            fechaTexto: ahora.toLocaleDateString(),
+            diaSemana: diasSemana[ahora.getDay()],
+            horaCreacion: ahora.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
             horario, nombre, cel, dir, obs: obsGenerales, tipo: tipoPedidoActual, medioPago: medioPagoActual, 
             estadoPago: estadoPagoVal, pagaCon: pagaConVal, vuelto: vueltoVal,
             estadoCocina: 'Pendiente', cobrado: (estadoPagoVal.includes('PAGADO')), despachado: false, cuponUsado: cuponUsadoEnVenta, items, total
@@ -1089,6 +1259,11 @@
             if (idx !== -1) {
                 ventaObj.despachado = ventasHoy[idx].despachado || false;
                 ventaObj.estadoCocina = ventasHoy[idx].estadoCocina || 'Pendiente';
+                ventaObj.fechaYyyyMmDd = ventasHoy[idx].fechaYyyyMmDd || fechaCalendario;
+                ventaObj.fechaOperativa = ventasHoy[idx].fechaOperativa || fechaOperativa;
+                ventaObj.fechaTexto = ventasHoy[idx].fechaTexto || ventaObj.fechaTexto;
+                ventaObj.diaSemana = ventasHoy[idx].diaSemana || ventaObj.diaSemana;
+                ventaObj.horaCreacion = ventasHoy[idx].horaCreacion || ventaObj.horaCreacion;
                 ventasHoy[idx] = ventaObj;
             }
             editandoId = null;
@@ -1102,30 +1277,7 @@
 
         estadosCocinaAnteriores[idVenta] = 'Pendiente';
         db.ref('wayki_ventas').set(ventasHoy);
-
-        let pedidoParaCocina = {
-            id: idVenta,
-            nombre,
-            dir,
-            horarioEntrega: horario,
-            obs: obsGenerales,
-            items,
-            estadoCocina: 'Pendiente',
-            despachado: false
-        };
-
-        db.ref('wayki_cocina').once('value', (snapshot) => {
-            let cocinaData = snapshot.val() || [];
-            let listaCocina = Array.isArray(cocinaData) ? cocinaData.filter(p => p !== null) : Object.values(cocinaData);
-            let indexExistente = listaCocina.findIndex(p => p.id == idVenta);
-            if (indexExistente !== -1) {
-                listaCocina[indexExistente] = pedidoParaCocina;
-            } else {
-                listaCocina.push(pedidoParaCocina);
-            }
-            db.ref('wayki_cocina').set(listaCocina);
-        });
-
+        sincronizarCocinaConTurnoActivo();
         actualizarBaseClientesAutomatica();
         limpiarFormularioDatos();
         alert('¡Venta cerrada, enviada a cocina e impresa con éxito!');
@@ -1184,13 +1336,8 @@
         if(confirm(`¿Estás seguro de anular el pedido #${id}?`)) {
             ventasHoy = ventasHoy.filter(v => v.id != id);
             db.ref('wayki_ventas').set(ventasHoy);
-            
-            db.ref('wayki_cocina').once('value', (snapshot) => {
-                let cocinaData = snapshot.val() || [];
-                let listaCocina = Array.isArray(cocinaData) ? cocinaData.filter(p => p !== null && p.id != id) : Object.values(cocinaData).filter(p => p.id != id);
-                db.ref('wayki_cocina').set(listaCocina);
-            });
-
+            sincronizarCocinaConTurnoActivo();
+            actualizarBaseClientesAutomatica();
             renderVentas();
         }
     }
@@ -1209,16 +1356,7 @@
         if(v) {
             v.despachado = !v.despachado;
             db.ref('wayki_ventas').set(ventasHoy);
-            
-            db.ref('wayki_cocina').once('value', (snapshot) => {
-                let data = snapshot.val() || [];
-                let lista = Array.isArray(data) ? data.filter(p => p !== null) : Object.values(data);
-                let pCocina = lista.find(p => p.id == id);
-                if(pCocina) {
-                    pCocina.despachado = v.despachado;
-                    db.ref('wayki_cocina').set(lista);
-                }
-            });
+            sincronizarCocinaConTurnoActivo();
         }
     }
 
@@ -1324,14 +1462,10 @@
     function renderVentas() {
         let contenedor = document.getElementById('listaVentas');
         let turnoSeleccionado = document.getElementById('selectTurnoActual').value;
-
-        let ventasDelTurno = ventasHoy.filter(v => {
-            if (!v.turno) return turnoSeleccionado === 'Mañana';
-            return v.turno === turnoSeleccionado;
-        });
+        let ventasDelTurno = obtenerVentasTurnoActivo();
 
         if(ventasDelTurno.length === 0) { 
-            contenedor.innerHTML = `<p style="color:#777; font-size:13px;">No hay ventas registradas en el turno de la ${turnoSeleccionado}.</p>`; 
+            contenedor.innerHTML = `<p style="color:#777; font-size:13px;">Comandero limpio. No hay ventas registradas hoy en el turno ${turnoSeleccionado}.</p>`; 
             return; 
         }
         
@@ -1426,7 +1560,7 @@
     
     function abrirReportes() {
         if (rolActual !== 'admin') { alert('Acceso restringido solo para administradores.'); return; }
-        let hoyStr = new Date().toISOString().slice(0, 10);
+        let hoyStr = obtenerFechaCalendarioLocal();
         document.getElementById('fechaDesde').value = hoyStr;
         document.getElementById('fechaHasta').value = hoyStr;
         document.getElementById('modalReportes').style.display = 'flex';
@@ -1469,19 +1603,20 @@
     function exportarReporteVentasExcel() {
         if (rolActual !== 'admin') { alert('Acceso restringido solo para administradores.'); return; }
         let wb = XLSX.utils.book_new();
-        let wsData = [["=== REPORTE DE VENTAS ==="], ["ID Venta", "Turno", "Fecha", "Horario", "Cliente", "Celular", "Dirección", "Medio de Pago", "Total ($)"]];
+        let wsData = [["=== REPORTE DE VENTAS ==="], ["ID Venta", "Turno", "Fecha", "Día", "Hora", "Horario Entrega", "Cliente", "Celular", "Dirección", "Detalle", "Medio de Pago", "Total ($)"]];
         let totalVentasExport = 0;
         if (ventasHoy.length > 0) {
             ventasHoy.forEach(v => {
                 totalVentasExport += parseFloat(v.total) || 0;
-                wsData.push([v.id, v.turno || 'Mañana', v.fechaTexto || '', v.horario || '', v.nombre || '', v.cel || '', v.dir || '', v.medioPago || '', v.total || 0]);
+                let det = Array.isArray(v.items) ? v.items.map(i => `${i.cantidad}x ${i.nombre}${i.guarnicion && i.guarnicion !== 'Sin guarnición' ? ' [' + i.guarnicion + ']' : ''}`).join(' + ') : '';
+                wsData.push([v.id, v.turno || 'Mañana', v.fechaTexto || '', v.diaSemana || '', v.horaCreacion || '', v.horario || '', v.nombre || '', v.cel || '', v.dir || '', det, v.medioPago || '', v.total || 0]);
             });
         } else {
-            wsData.push(["Sin ventas registradas para el día de hoy", "", "", "", "", "", "", "", ""]);
+            wsData.push(["Sin ventas registradas", "", "", "", "", "", "", "", "", "", "", ""]);
         }
 
         wsData.push([]);
-        wsData.push(["TOTAL VENTAS", "", "", "", "", "", "", "", totalVentasExport]);
+        wsData.push(["TOTAL VENTAS", "", "", "", "", "", "", "", "", "", "", totalVentasExport]);
         wsData.push([]);
         wsData.push(["=== GASTOS OPERATIVOS ==="]);
         wsData.push(["Fecha", "Concepto / Detalle", "Monto ($)"]);
@@ -1503,7 +1638,7 @@
 
         let ws = XLSX.utils.aoa_to_sheet(wsData);
         XLSX.utils.book_append_sheet(wb, ws, "ReporteFinanciero");
-        XLSX.writeFile(wb, `Reporte_Financiero_Wayki_${new Date().toISOString().slice(0,10)}.xlsx`);
+        XLSX.writeFile(wb, `Reporte_Financiero_Wayki_${obtenerFechaCalendarioLocal()}.xlsx`);
     }
 
     function abrirPanelCupones() { document.getElementById('modalPanelCupones').style.display = 'flex'; }
