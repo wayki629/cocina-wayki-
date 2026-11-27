@@ -37,7 +37,6 @@
         .total-box { font-size: 22px; font-weight: bold; color: #e67e22; text-align: right; margin: 15px 0; }
         .sales-list { max-height: 520px; overflow-y: auto; }
         
-        /* TARJETAS DE COMANDAS COLOREADAS SEGÚN ESTADO Y COCINA */
         .sale-item { background: #ffffff; border-left: 6px solid #2980b9; padding: 10px; margin-bottom: 10px; border-radius: 4px; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
         .sale-item.comanda-azul { border-left-color: #2980b9; background: #ebf5fb; }
         .sale-item.comanda-amarilla { border-left-color: #d35400; background: #fef9e7; }
@@ -69,12 +68,12 @@
                 margin: 0 !important; padding: 5mm !important; font-family: 'Courier New', Courier, monospace !important; 
                 font-size: 13px !important; line-height: 1.2 !important; color: #000 !important; background: #fff !important; font-weight: bold !important;
             }
+            .page-break-cut { page-break-after: always; break-after: page; }
         }
     </style>
 </head>
 <body>
 
-<!-- LOGIN INICIAL -->
 <div id="pantallaLogin">
     <div class="login-box">
         <h2 style="color: #6a0d1b; border: none; margin-bottom: 5px;" id="loginTituloNegocio">COMIDAS WAYKI</h2>
@@ -94,12 +93,10 @@
     </div>
 </div>
 
-<!-- AUDIOS OCULTOS PARA ALARMA EN LA PC -->
 <audio id="audioAlarmaPOS" preload="auto">
     <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
 </audio>
 
-<!-- MODAL MENÚ DE ADMINISTRACIÓN Y HERRAMIENTAS -->
 <div id="modalMenuAdmin" class="modal">
     <div class="modal-box" style="width: 500px;">
         <h3 style="color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 8px; margin-bottom: 15px;">⚙️ Panel de Administración y Herramientas</h3>
@@ -116,7 +113,6 @@
     </div>
 </div>
 
-<!-- MODAL CONFIGURACIÓN GENERAL -->
 <div id="modalConfiguracion" class="modal">
     <div class="modal-box" style="width: 500px; max-height: 85vh; overflow-y: auto;">
         <h3 style="color: #2c3e50;">⚙️ Configuración General del Negocio</h3>
@@ -132,18 +128,14 @@
     </div>
 </div>
 
-<!-- MODAL REGISTRO DE GASTOS -->
 <div id="modalGastos" class="modal">
     <div class="modal-box" style="width: 600px; max-height: 85vh; overflow-y: auto;">
         <h3 style="color: #c0392b;">💸 Registro de Gastos Operativos (Gas, Alquiler, Insumos)</h3>
-        <p style="font-size: 12px; color: #666;">Cargá los gastos del mes para que el sistema calcule automáticamente tu ganancia neta.</p>
-        
         <div style="display: flex; gap: 10px; margin-bottom: 15px; background: #fdf2f2; padding: 10px; border-radius: 6px; border: 1px solid #f5c6cb;">
             <div style="flex: 2;"><label style="font-size: 12px;">Concepto / Detalle:</label><input type="text" id="gastoConcepto" placeholder="Ej: Compra de carne / Garrafa gas"></div>
             <div style="flex: 1;"><label style="font-size: 12px;">Monto ($):</label><input type="number" id="gastoMonto" placeholder="Ej: 15000"></div>
             <div style="flex: 1; display: flex; align-items: flex-end;"><button class="btn" style="background: #c0392b; margin-top:0;" onclick="agregarGasto()">+ Agregar</button></div>
         </div>
-
         <table>
             <thead><tr><th>FECHA</th><th>CONCEPTO</th><th>MONTO</th><th>ACCIONES</th></tr></thead>
             <tbody id="tablaGastosAdmin"><tr><td colspan="4" style="text-align:center; padding:15px; color:#777;">No hay gastos registrados.</td></tr></tbody>
@@ -155,7 +147,6 @@
     </div>
 </div>
 
-<!-- MODAL REPORTES CON BALANCE -->
 <div id="modalReportes" class="modal">
     <div class="modal-box" style="width: 550px;">
         <h3>📊 Corte de Caja y Balance Financiero</h3>
@@ -175,7 +166,6 @@
     </div>
 </div>
 
-<!-- MODAL PLATOS AGOTADOS -->
 <div id="modalStock" class="modal">
     <div class="modal-box" style="width: 500px;">
         <h3>🚫 Control de Platos Agotados (Turno Actual)</h3>
@@ -184,7 +174,6 @@
     </div>
 </div>
 
-<!-- MODAL PANEL DE CUPONES -->
 <div id="modalPanelCupones" class="modal">
     <div class="modal-box" style="width: 700px; max-height: 85vh; overflow-y: auto;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 8px; margin-bottom: 15px;">
@@ -199,7 +188,6 @@
     </div>
 </div>
 
-<!-- MODAL CREAR CUPÓN -->
 <div id="modalCrearCupoAdmin" class="modal" style="z-index: 10000;">
     <div class="modal-box">
         <h3 style="margin-top:0; color: #2c3e50;">Crear Cupón o Beneficio</h3>
@@ -215,7 +203,6 @@
     </div>
 </div>
 
-<!-- MODAL BEBIDAS -->
 <div id="modalBebidas" class="modal">
     <div class="modal-box" style="width: 400px;">
         <h3>🥤 Seleccionar Bebida del Excel</h3>
@@ -224,7 +211,6 @@
     </div>
 </div>
 
-<!-- MODAL PROMOS -->
 <div id="modalPromos" class="modal">
     <div class="modal-box" style="width: 450px;">
         <h3>🌟 Seleccionar Promo del Excel</h3>
@@ -252,7 +238,7 @@
         <div style="display: flex; gap: 10px; margin-bottom: 15px; background: #fdf0d5; padding: 8px; border-radius: 6px; border: 1px solid #f39c12; align-items: center;">
             <div style="flex: 1; font-size: 13px;">📅 Día: <b id="lblDiaActual">-</b></div>
             <div style="flex: 1; font-size: 13px;">⏰ Turno: 
-                <select id="selectTurnoActual" onchange="renderDatalistProductos()" style="width: auto; padding: 2px; font-weight: bold; font-size: 12px;">
+                <select id="selectTurnoActual" onchange="cambiarTurnoActual()" style="width: auto; padding: 2px; font-weight: bold; font-size: 12px;">
                     <option value="Mañana">Mañana</option><option value="Noche">Noche</option>
                 </select>
             </div>
@@ -308,7 +294,6 @@
             </div>
         </div>
 
-        <!-- VALIDACIÓN DE CUPÓN -->
         <div class="form-group" style="background: #eef2ff; padding: 10px; border-radius: 6px; border: 1px solid #6366f1;">
             <label style="font-size: 13px; color: #4338ca; margin-bottom: 4px;">🏷️ Aplicar Cupón / Beneficio (Validación Antitabuso):</label>
             <div style="display: flex; gap: 10px;">
@@ -319,9 +304,8 @@
             </div>
         </div>
 
-        <!-- 4. ÍTEMS DEL PEDIDO -->
         <div class="form-group">
-            <label>4. Ítems del Pedido (Guarniciones independientes por unidad + botón de agregar más guarniciones + escritura libre)</label>
+            <label>4. Ítems del Pedido (Cantidades por sabor / guarnición independientes)</label>
             <table>
                 <thead>
                     <tr>
@@ -329,7 +313,7 @@
                         <th style="width: 26%;">Plato / Producto (Escribí libre o elegí)</th>
                         <th style="width: 12%;">Unitario $</th>
                         <th style="width: 14%;">Subtotal $</th>
-                        <th style="width: 35%;">Guarniciones / Adicionales (Con precios independientes y + guarnición)</th>
+                        <th style="width: 35%;">Sabores / Guarniciones (Con cant. numérica ej: [6] Carne)</th>
                         <th style="width: 5%;">X</th>
                     </tr>
                 </thead>
@@ -362,9 +346,9 @@
 
     <!-- PANEL DERECHO -->
     <div class="panel right-panel">
-        <h3>Ventas de Hoy (Comandas Ordenadas por Urgencia)</h3>
+        <h3>Ventas del Turno Actual (<span id="lblTurnoTituloPanel">Mañana</span>)</h3>
         <div class="sales-list" id="listaVentas">
-            <p style="color: #7f8c8d; font-size: 13px;">No hay ventas registradas todavía.</p>
+            <p style="color: #7f8c8d; font-size: 13px;">No hay ventas en este turno.</p>
         </div>
         <div style="margin-top: 15px;">
             <button onclick="abrirMenuAdmin()" style="background: #2c3e50; color:white; border:none; padding:14px; border-radius:6px; cursor:pointer; font-weight:bold; width:100%; font-size:15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">⚙️ Panel de Administración y Herramientas</button>
@@ -372,7 +356,7 @@
     </div>
 </div>
 
-<!-- TICKET IMPRESIÓN CON SUBTICKET PARA DELIVERY -->
+<!-- TICKET IMPRESIÓN CON LÍNEA Y CORTE AUTOMÁTICO ESC/POS -->
 <div id="ticket-impresion" style="display:none;">
     <div style="text-align: center; margin-bottom: 5px; color: #000;">
         <div style="font-size: 22px; font-weight: bold;" id="t-nombre-negocio">COMIDAS WAYKI</div>
@@ -395,8 +379,12 @@
     <div style="font-size: 15px;" id="t-box-vuelto"><b>PAGA CON:</b> $<span id="t-pagacon"></span> | <b>VUELTO:</b> <span id="t-vuelto" style="color:#000; font-weight:bold;"></span></div>
     <div style="text-align: center; font-size: 24px; font-weight: bold; margin-top: 8px;">TOTAL: $<span id="t-total"></span></div>
 
-    <!-- LÍNEA DE CORTE Y SUBTICKET EXCLUSIVO PARA EL DELIVERY -->
-    <div style="text-align: center; border-bottom: 3px dashed #000; margin: 15px 0 10px 0; position: relative;"><span style="background: #fff; padding: 0 5px; font-size: 10px; position: relative; top: 6px;">✂️ --- CORTAR ACÁ PARA DELIVERY --- ✂️</span></div>
+    <!-- LÍNEA PUNTEADA CON TIJERITAS Y CORTE AUTOMÁTICO EXACTO -->
+    <div style="text-align: center; border-bottom: 2px dashed #000; margin: 15px 0 10px 0; position: relative;">
+        <span style="background: #fff; padding: 0 5px; font-size: 11px; font-weight: bold; position: relative; top: 6px;">✂️ --- CORTAR ACÁ PARA DELIVERY --- ✂️</span>
+    </div>
+    <div class="page-break-cut"></div>
+
     <div style="text-align: center; font-size: 14px; font-weight: bold; margin-bottom: 4px;">WAYKI - CUPÓN DELIVERY</div>
     <div style="font-size: 18px; font-weight: bold; text-align: center;">PEDIDO #<span id="sub-t-nro"></span></div>
     <div style="font-size: 14px; margin-top: 4px;"><b>Cliente:</b> <span id="sub-t-cliente"></span></div>
@@ -436,7 +424,6 @@
         platosAgotados = JSON.parse(localStorage.getItem('wayki_agotados')) || [];
     } catch(e){}
 
-    // ACTIVACIÓN AUTOMÁTICA DE AUDIO Y CARGA AL ABRIR EL PROGRAMA
     window.addEventListener('DOMContentLoaded', () => {
         aplicarConfigNegocioEnInterfaz();
         detectarDiaYTurno();
@@ -447,7 +434,6 @@
             let data = snapshot.val();
             let nuevasVentas = data ? (Array.isArray(data) ? data.filter(v => v !== null) : Object.values(data)) : [];
 
-            // Detectar si la cocina cambió el estado a "Listo" para sonar la bocina en la PC
             nuevasVentas.forEach(v => {
                 let estadoActualCocina = v.estadoCocina || 'Pendiente';
                 if (estadosCocinaAnteriores[v.id] !== undefined && estadosCocinaAnteriores[v.id] === 'Pendiente' && estadoActualCocina === 'Listo') {
@@ -463,7 +449,6 @@
             poblarSelectCuponesVenta();
         });
 
-        // Sintonizar estadoCocina con wayki_cocina sin alterar la marca de entregado del POS
         db.ref('wayki_cocina').on('value', (snapshot) => {
             let data = snapshot.val();
             if (data) {
@@ -732,7 +717,16 @@
         const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
         const hoy = new Date();
         document.getElementById('lblDiaActual').innerText = dias[hoy.getDay()].charAt(0).toUpperCase() + dias[hoy.getDay()].slice(1);
-        document.getElementById('selectTurnoActual').value = (hoy.getHours() >= 16) ? 'Noche' : 'Mañana';
+        let turnoAuto = (hoy.getHours() >= 16) ? 'Noche' : 'Mañana';
+        document.getElementById('selectTurnoActual').value = turnoAuto;
+        document.getElementById('lblTurnoTituloPanel').innerText = turnoAuto;
+    }
+
+    function cambiarTurnoActual() {
+        let turnoSel = document.getElementById('selectTurnoActual').value;
+        document.getElementById('lblTurnoTituloPanel').innerText = turnoSel;
+        renderDatalistProductos();
+        renderVentas();
     }
 
     function obtenerListasActuales() {
@@ -743,7 +737,7 @@
         if (!menuVerticalExcel || menuVerticalExcel.length < 2) {
             return {
                 platos: [{nombre: 'Milanesa c/ Guarnición', precio: 13200}, {nombre: 'Suprema', precio: 13000}, {nombre: 'Bombas de Carne', precio: 8500}],
-                salsas: [{nombre: 'Salsa Roja', precio: 0}, {nombre: 'Puré', precio: 1000}, {nombre: 'Papas Fritas', precio: 2000}, {nombre: 'Arroz', precio: 0}],
+                salsas: [{nombre: 'Carne', precio: 0}, {nombre: 'Pollo', precio: 0}, {nombre: 'Queso', precio: 0}, {nombre: 'Jamón y Queso', precio: 0}],
                 bebidas: [{nombre: 'Gaseosa 1.5L', precio: 3000}],
                 promos: [{nombre: 'Promo Familiar', precio: 22000}]
             };
@@ -791,7 +785,7 @@
             }
         }
 
-        if (salsas.length === 0) salsas = [{nombre: 'Salsa Roja', precio: 0}];
+        if (salsas.length === 0) salsas = [{nombre: 'Carne', precio: 0}, {nombre: 'Pollo', precio: 0}, {nombre: 'Queso', precio: 0}];
         if (bebidas.length === 0) bebidas = [{nombre: 'Gaseosa 1.5L', precio: 3000}];
         if (promos.length === 0) promos = [{nombre: 'Promo Familiar', precio: 22000}];
 
@@ -824,7 +818,7 @@
             let encontrada = datos.salsas.find(s => s.nombre.toLowerCase() === val);
             if (encontrada) {
                 let precioInput = inputGuarn.parentNode.querySelector('.item-guarnicion-precio');
-                if(precioInput) precioInput.value = encontrada.precio;
+                if(precioInput && parseFloat(precioInput.value) === 0) precioInput.value = encontrada.precio;
             }
         }
         calcularSubtotalFila(fila);
@@ -872,9 +866,7 @@
         inputCant.value = cant;
 
         let container = fila.querySelector('.guarniciones-container');
-        let datos = obtenerListasActuales();
         let datalistGuarnId = container.getAttribute('data-datalist-id');
-
         let bloquesUnidad = Array.from(container.querySelectorAll('.unidad-guarniciones-bloque'));
         
         container.innerHTML = '';
@@ -891,18 +883,15 @@
                 divBloque.innerHTML = htmlGuarns;
                 let filasPrevias = bloqueAnterior.querySelectorAll('.guarnicion-row');
                 let subContainer = document.createElement('div');
-                filasPrevias.forEach(fp => {
-                    subContainer.appendChild(fp.cloneNode(true));
-                });
+                filasPrevias.forEach(fp => { subContainer.appendChild(fp.cloneNode(true)); });
                 divBloque.appendChild(subContainer);
             } else {
-                let defaultGuarn = datos.salsas[0] ? datos.salsas[0].nombre : '';
-                let defaultPrecio = datos.salsas[0] ? datos.salsas[0].precio : 0;
                 divBloque.innerHTML = htmlGuarns + `
                     <div class="sub-guarniciones-lista">
                         <div class="guarnicion-row" style="display:flex; gap:4px; margin-bottom:3px; align-items:center;">
-                            <input type="text" list="${datalistGuarnId}" value="${defaultGuarn}" placeholder="Guarnición..." class="item-guarnicion-input" style="font-size:11px; padding:3px; flex:2;" oninput="seleccionarGuarnicionLibre(this)">
-                            <input type="number" value="${defaultPrecio}" placeholder="$Extra" class="item-guarnicion-precio" style="font-size:11px; padding:3px; flex:1;" oninput="calcularSubtotalFila(this.closest('tr'))" title="Precio extra">
+                            <input type="number" value="1" min="1" class="item-guarnicant" style="font-size:11px; padding:3px; width:45px; text-align:center; font-weight:bold;" title="Cantidad de este sabor" oninput="calcularSubtotalFila(this.closest('tr'))">
+                            <input type="text" list="${datalistGuarnId}" value="" placeholder="🔍 Sabor o guarnición..." class="item-guarnicion-input" style="font-size:11px; padding:3px; flex:2;" oninput="seleccionarGuarnicionLibre(this)">
+                            <input type="number" value="0" placeholder="$Extra" class="item-guarnicion-precio" style="font-size:11px; padding:3px; flex:1;" oninput="calcularSubtotalFila(this.closest('tr'))" title="Precio extra">
                         </div>
                     </div>
                 `;
@@ -912,14 +901,15 @@
             btnMas.type = "button";
             btnMas.className = "btn";
             btnMas.style.cssText = "background:#2980b9; padding:2px 6px; font-size:10px; margin-top:2px; width:auto;";
-            btnMas.innerText = "+ Agregar otra guarnición";
+            btnMas.innerText = "+ Agregar otro sabor / guarnición";
             btnMas.onclick = function() {
                 let subList = divBloque.querySelector('.sub-guarniciones-lista') || divBloque;
                 let rowExtra = document.createElement('div');
                 rowExtra.className = "guarnicion-row";
                 rowExtra.style.cssText = "display:flex; gap:4px; margin-bottom:3px; align-items:center;";
                 rowExtra.innerHTML = `
-                    <input type="text" list="${datalistGuarnId}" value="" placeholder="Otra guarnición..." class="item-guarnicion-input" style="font-size:11px; padding:3px; flex:2;" oninput="seleccionarGuarnicionLibre(this)">
+                    <input type="number" value="1" min="1" class="item-guarnicant" style="font-size:11px; padding:3px; width:45px; text-align:center; font-weight:bold;" oninput="calcularSubtotalFila(this.closest('tr'))">
+                    <input type="text" list="${datalistGuarnId}" value="" placeholder="Otro sabor..." class="item-guarnicion-input" style="font-size:11px; padding:3px; flex:2;" oninput="seleccionarGuarnicionLibre(this)">
                     <input type="number" value="0" placeholder="$Extra" class="item-guarnicion-precio" style="font-size:11px; padding:3px; flex:1;" oninput="calcularSubtotalFila(this.closest('tr'))">
                     <button type="button" class="btn-danger" style="padding:2px 4px; font-size:10px;" onclick="this.parentNode.remove(); calcularSubtotalFila(this.closest('tr'))">X</button>
                 `;
@@ -940,7 +930,8 @@
 
         fila.querySelectorAll('.guarnicion-row').forEach(row => {
             let precioGuarn = parseFloat(row.querySelector('.item-guarnicion-precio').value) || 0;
-            extrasPrecioTotal += precioGuarn;
+            let cantGuarn = parseFloat(row.querySelector('.item-guarnicant').value) || 1;
+            extrasPrecioTotal += (precioGuarn * cantGuarn);
         });
 
         let subtotal = (cant * precioUni) + extrasPrecioTotal;
@@ -992,7 +983,8 @@
                         rowExtra.className = "guarnicion-row";
                         rowExtra.style.cssText = "display:flex; gap:4px; margin-bottom:3px; align-items:center;";
                         rowExtra.innerHTML = `
-                            <input type="text" list="${datalistGuarnId}" value="${g.nombre || g}" placeholder="Guarnición..." class="item-guarnicion-input" style="font-size:11px; padding:3px; flex:2;" oninput="seleccionarGuarnicionLibre(this)">
+                            <input type="number" value="${g.cantidad !== undefined ? g.cantidad : 1}" min="1" class="item-guarnicant" style="font-size:11px; padding:3px; width:45px; text-align:center; font-weight:bold;" oninput="calcularSubtotalFila(this.closest('tr'))">
+                            <input type="text" list="${datalistGuarnId}" value="${g.nombre || g}" placeholder="Sabor..." class="item-guarnicion-input" style="font-size:11px; padding:3px; flex:2;" oninput="seleccionarGuarnicionLibre(this)">
                             <input type="number" value="${g.precio !== undefined ? g.precio : 0}" placeholder="$Extra" class="item-guarnicion-precio" style="font-size:11px; padding:3px; flex:1;" oninput="calcularSubtotalFila(this.closest('tr'))">
                             ${btnDel}
                         `;
@@ -1012,7 +1004,8 @@
             let extrasPrecioTotal = 0;
             fila.querySelectorAll('.guarnicion-row').forEach(row => {
                 let precioGuarn = parseFloat(row.querySelector('.item-guarnicion-precio').value) || 0;
-                extrasPrecioTotal += precioGuarn;
+                let cantGuarn = parseFloat(row.querySelector('.item-guarnicant').value) || 1;
+                extrasPrecioTotal += (precioGuarn * cantGuarn);
             });
             subtotal += (cant * precioUni) + extrasPrecioTotal;
         });
@@ -1040,6 +1033,7 @@
         let pagaConVal = parseFloat(document.getElementById('montoPagaCon').value) || 0;
         let vueltoVal = pagaConVal > total ? pagaConVal - total : 0;
         let cuponUsadoEnVenta = document.getElementById('selectAplicarCuponVenta').value || 'Ninguno';
+        let turnoActual = document.getElementById('selectTurnoActual').value;
         let items = [];
 
         document.querySelectorAll('#itemsTabla tr').forEach(fila => {
@@ -1052,16 +1046,17 @@
                 fila.querySelectorAll('.unidad-guarniciones-bloque').forEach(bloque => {
                     let guarnsEstaUnidad = [];
                     bloque.querySelectorAll('.guarnicion-row').forEach(row => {
+                        let gCantidad = parseFloat(row.querySelector('.item-guarnicant').value) || 1;
                         let gNombre = row.querySelector('.item-guarnicion-input').value.trim();
                         let gPrecio = parseFloat(row.querySelector('.item-guarnicion-precio').value) || 0;
-                        if(gNombre) guarnsEstaUnidad.push({ nombre: gNombre, precio: gPrecio });
+                        if(gNombre) guarnsEstaUnidad.push({ cantidad: gCantidad, nombre: gNombre, precio: gPrecio });
                     });
                     guarnicionesArrPorUnidad.push(guarnsEstaUnidad);
                 });
 
                 for(let i=0; i<cant; i++) {
-                    let guarnsUnidadActual = guarnicionesArrPorUnidad[i] || guarnicionesArrPorUnidad[0] || [{nombre: 'Sin guarnición', precio: 0}];
-                    let textoGuarnUnidad = guarnsUnidadActual.map(g => g.nombre + (g.precio > 0 ? ` (+$${g.precio})` : '')).join(' + ');
+                    let guarnsUnidadActual = guarnicionesArrPorUnidad[i] || guarnicionesArrPorUnidad[0] || [{cantidad: 1, nombre: 'Sin guarnición', precio: 0}];
+                    let textoGuarnUnidad = guarnsUnidadActual.map(g => `${g.cantidad}x ${g.nombre}` + (g.precio > 0 ? ` (+$${g.precio})` : '')).join(' + ');
 
                     items.push({
                         cantidad: 1,
@@ -1080,6 +1075,7 @@
 
         let ventaObj = {
             id: idVenta,
+            turno: turnoActual,
             fechaYyyyMmDd: new Date().toISOString().slice(0, 10),
             fechaTexto: new Date().toLocaleDateString(),
             horaCreacion: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
@@ -1325,15 +1321,24 @@
         document.getElementById('ticket-impresion').style.display = 'none';
     }
 
-    // RENDERIZAR VENTAS CON EL NUEVO ESQUEMA DE COLORES Y ESTADOS DE COCINA
     function renderVentas() {
         let contenedor = document.getElementById('listaVentas');
-        if(ventasHoy.length === 0) { contenedor.innerHTML = '<p style="color:#777; font-size:13px;">No hay ventas hoy.</p>'; return; }
+        let turnoSeleccionado = document.getElementById('selectTurnoActual').value;
+
+        let ventasDelTurno = ventasHoy.filter(v => {
+            if (!v.turno) return turnoSeleccionado === 'Mañana';
+            return v.turno === turnoSeleccionado;
+        });
+
+        if(ventasDelTurno.length === 0) { 
+            contenedor.innerHTML = `<p style="color:#777; font-size:13px;">No hay ventas registradas en el turno de la ${turnoSeleccionado}.</p>`; 
+            return; 
+        }
         
         let ahora = new Date();
         let horaActualMinutos = ahora.getHours() * 60 + ahora.getMinutes();
 
-        let ventasConClasificacion = ventasHoy.map(v => {
+        let ventasConClasificacion = ventasDelTurno.map(v => {
             let tieneHorario = v.horario && v.horario.trim() !== '';
             let minutosPedido = 9999;
             let esRojo = false, esAmarillo = false, esAzul = false;
@@ -1350,14 +1355,11 @@
                 } else { esAzul = true; }
             } else { esAzul = true; }
 
-            // Si ya está listo en cocina y no ha sido despachado:
-            // Verde si era azul (sin horario), Rosa si era con horario (amarillo o rojo)
             if (!esBlanco && estaListo) {
                 if (esAzul) esVerde = true;
                 else esRosa = true;
             }
 
-            // Jerarquía de orden: Rojo (1) > Rosa (2) > Amarillo (3) > Verde (4) > Azul (5) > Blanco/Entregado (6)
             let prioridadGrupo = 5;
             if (esBlanco) prioridadGrupo = 6;
             else if (esRojo) prioridadGrupo = 1;
@@ -1467,19 +1469,19 @@
     function exportarReporteVentasExcel() {
         if (rolActual !== 'admin') { alert('Acceso restringido solo para administradores.'); return; }
         let wb = XLSX.utils.book_new();
-        let wsData = [["=== REPORTE DE VENTAS ==="], ["ID Venta", "Fecha", "Horario", "Cliente", "Celular", "Dirección", "Medio de Pago", "Total ($)"]];
+        let wsData = [["=== REPORTE DE VENTAS ==="], ["ID Venta", "Turno", "Fecha", "Horario", "Cliente", "Celular", "Dirección", "Medio de Pago", "Total ($)"]];
         let totalVentasExport = 0;
         if (ventasHoy.length > 0) {
             ventasHoy.forEach(v => {
                 totalVentasExport += parseFloat(v.total) || 0;
-                wsData.push([v.id, v.fechaTexto || '', v.horario || '', v.nombre || '', v.cel || '', v.dir || '', v.medioPago || '', v.total || 0]);
+                wsData.push([v.id, v.turno || 'Mañana', v.fechaTexto || '', v.horario || '', v.nombre || '', v.cel || '', v.dir || '', v.medioPago || '', v.total || 0]);
             });
         } else {
-            wsData.push(["Sin ventas registradas para el día de hoy", "", "", "", "", "", "", ""]);
+            wsData.push(["Sin ventas registradas para el día de hoy", "", "", "", "", "", "", "", ""]);
         }
 
         wsData.push([]);
-        wsData.push(["TOTAL VENTAS", "", "", "", "", "", "", totalVentasExport]);
+        wsData.push(["TOTAL VENTAS", "", "", "", "", "", "", "", totalVentasExport]);
         wsData.push([]);
         wsData.push(["=== GASTOS OPERATIVOS ==="]);
         wsData.push(["Fecha", "Concepto / Detalle", "Monto ($)"]);
